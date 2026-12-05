@@ -1,0 +1,56 @@
+name: Test
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        emacs-version:
+          - '29.4'
+          - '30.2'
+          - '31.1'
+          - snapshot
+    steps:
+      - uses: actions/checkout@v6
+      - uses: purcell/setup-emacs@master
+        with:
+          version: ${{ matrix.emacs-version }}
+      - name: Install M2
+        # M2 isn't on MELPA, where elisp-check looks for dependencies,
+        # but elisp-check and package-lint accept installed packages
+        run: |
+          emacs --batch --eval "(progn
+            (require 'package)
+            (add-to-list 'package-archives
+                         '(\"macaulay2\" . \"https://macaulay2.com/Repositories/Emacs/\"))
+            (package-refresh-contents)
+            (package-install 'M2))"
+      - name: Install Macaulay2 tree-sitter grammar
+        run: |
+          emacs --batch -f package-activate-all -L . -l M2-ts-mode --eval "(progn
+            (treesit-install-language-grammar 'macaulay2)
+            (message \"libtree-sitter ABI version: %s\"
+                     (treesit-library-abi-version))
+            (unless (treesit-ready-p 'macaulay2)
+              (kill-emacs 1)))"
+      - uses: leotaku/elisp-check@master
+        with:
+          file: M2-ts-mode.el
+      - name: Run tests
+        run: make check
+
+  make-dist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build package distribution
+        run: make dist
