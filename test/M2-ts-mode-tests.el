@@ -527,8 +527,8 @@ ZZ ! := n -> n
 (ert-deftest M2-ts-mode-tests-things ()
   (skip-unless (fboundp 'treesit-thing-at))
   (M2-ts-mode-tests--with-buffer "x = 1 -- note\ns = \"str\"\n" 3
-    (let ((note (progn (search-forward "note") (point)))
-          (str (progn (search-forward "str") (point))))
+    (let ((note (progn (search-forward "note") (match-beginning 0)))
+          (str (progn (search-forward "str") (match-beginning 0))))
       (should (equal (treesit-node-type (treesit-thing-at note 'comment))
                      "line_comment"))
       (should (equal (treesit-node-type (treesit-thing-at note 'text))
