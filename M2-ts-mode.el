@@ -385,7 +385,14 @@ For OVERRIDE, START, and END, see `treesit-font-lock-rules'."
     :feature 'function
     '((binary_expression
        left_operand: (symbol) @font-lock-function-call-face
-       operator: "SPACE"))))
+       operator: "SPACE")))
+
+   ;; Not from highlights.scm, but as in other tree-sitter modes.
+   (treesit-font-lock-rules
+    :language 'macaulay2
+    :feature 'error
+    :override t
+    '((ERROR) @font-lock-warning-face)))
   "Tree-sitter font-lock settings for `M2-ts-mode'.")
 
 ;; Not ported from highlights.scm:
@@ -565,7 +572,7 @@ For a method, this is its signature, such as \"f(ZZ, QQ)\"."
                 '((comment definition)
                   (keyword string type)
                   (assignment builtin constant escape-sequence number)
-                  (bracket delimiter function operator)))
+                  (bracket delimiter error function operator)))
     (setq-local treesit-simple-indent-rules M2-ts-mode--indent-rules)
     (setq-local electric-indent-chars (append ")]}" electric-indent-chars))
     (setq-local treesit-defun-type-regexp
