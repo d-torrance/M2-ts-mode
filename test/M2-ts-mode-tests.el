@@ -224,6 +224,20 @@ y = {1, 2}; z = 1 + 2
     (";" font-lock-delimiter-face)
     ("+" font-lock-operator-face)))
 
+(ert-deftest M2-ts-mode-tests-font-lock-parse-error ()
+  ;; Not `M2-ts-mode-tests--should-faces', which needs a clean parse.
+  (unless (treesit-ready-p 'macaulay2 t)
+    (ert-skip "Macaulay2 tree-sitter grammar not available"))
+  (dolist (level '(3 4))
+    (with-temp-buffer
+      (insert "x = 1)\n")
+      (let ((treesit-font-lock-level level))
+        (M2-ts-mode))
+      (font-lock-ensure)
+      (should (equal (list level (M2-ts-mode-tests--face ")"))
+                     (list level (and (= level 4)
+                                      'font-lock-warning-face)))))))
+
 (ert-deftest M2-ts-mode-tests-font-lock-installation-types ()
   (M2-ts-mode-tests--should-faces
       "f MyType := x -> x
