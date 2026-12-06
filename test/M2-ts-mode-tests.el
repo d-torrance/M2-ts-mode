@@ -595,6 +595,28 @@ ZZ ! := n -> n
                      "string_literal"))
       (should-not (treesit-thing-at str 'comment)))))
 
+(ert-deftest M2-ts-mode-tests-forward-sentence ()
+  (skip-unless (fboundp 'treesit-forward-sentence))
+  (M2-ts-mode-tests--with-buffer "x = 1; y = 2
+f = x -> (
+    a := 1;
+    b := a + 1;
+    b)
+" 3
+    (forward-sentence)
+    (should (looking-back (regexp-quote "x = 1;") (line-beginning-position)))
+    (forward-sentence)
+    (should (looking-back (regexp-quote "y = 2") (line-beginning-position)))
+    (forward-sentence)
+    (should (looking-back (regexp-quote "    b)") (line-beginning-position)))
+    (search-backward "a :=")
+    (forward-sentence)
+    (should (looking-back (regexp-quote "a := 1;") (line-beginning-position)))
+    (forward-sentence)
+    (should (looking-back (regexp-quote "a + 1;") (line-beginning-position)))
+    (forward-sentence)
+    (should (looking-back (regexp-quote "    b)") (line-beginning-position)))))
+
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;; setup
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

@@ -583,6 +583,8 @@ For a method, this is its signature, such as \"f(ZZ, QQ)\"."
     (setq-local treesit-thing-settings
                 `((macaulay2
                    (list ,M2-ts-mode--list-regexp)
+                   ;; Top-level expressions and those ended by semicolons.
+                   (sentence ,(rx bos (or "cell" "muted") eos))
                    (comment ,M2-ts-mode--comment-regexp)
                    (text (or comment ,M2-ts-mode--string-regexp)))))
     (setq-local treesit-simple-imenu-settings
