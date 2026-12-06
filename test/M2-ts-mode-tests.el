@@ -95,6 +95,21 @@ comment, which `M2-ts-mode' leaves alone."
     (should (equal (buffer-substring-no-properties (point-min) (point-max))
                    text))))
 
+(defun M2-ts-mode-tests--should-indent-typing (text)
+  "Check that typing TEXT indents it as `M2-ts-mode' would indent it.
+Type TEXT with its indentation removed, one character at a time,
+with `electric-indent-mode' on and RET at the end of each line, so
+that each line is indented while the code after it is missing."
+  (M2-ts-mode-tests--with-buffer "" 3
+    (let ((electric-indent-mode t))
+      (dolist (line (split-string text "\n" t))
+        (dolist (char (string-to-list (string-trim-left line)))
+          (let ((last-command-event char))
+            (call-interactively #'self-insert-command)))
+        (newline-and-indent)))
+    (should (equal (buffer-substring-no-properties (point-min) (point-max))
+                   text))))
+
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;; font lock
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -391,6 +406,35 @@ first
       (self-insert-command 1))
     (should (equal (buffer-substring-no-properties (point-min) (point-max))
                    "f = x -> (\n    x\n)"))))
+
+(ert-deftest M2-ts-mode-tests-indent-typing ()
+  ;; Unclosed brackets leave their tokens in an ERROR node.
+  (M2-ts-mode-tests--should-indent-typing
+   "(
+    (
+        (
+        )
+    )
+)
+")
+  (M2-ts-mode-tests--should-indent-typing
+   "{(
+    [
+        x
+    ]
+)}
+")
+  ;; An unclosed bracket is closed by a MISSING token.
+  (M2-ts-mode-tests--should-indent-typing
+   "f = x -> (
+    y := {1};
+    for i from 1 to 3 do (
+        print(
+            i)
+    )
+)
+g = 3
+"))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;; definitions

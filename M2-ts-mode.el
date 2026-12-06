@@ -418,29 +418,43 @@ For OVERRIDE, START, and END, see `treesit-font-lock-rules'."
                eos)))
   "Regexp matching the types of nodes whose later lines are indented.")
 
+;; Code being typed is often incomplete.  The parser may then leave
+;; unclosed brackets in an ERROR node or close them with MISSING
+;; tokens, and either way the bracketed nodes around the line are lost.
+;; So we also take the innermost unclosed bracket from `syntax-ppss',
+;; which doesn't depend on the parse.  It doesn't know <| and |>, but
+;; angle bar lists rarely span lines.
+
 (defun M2-ts-mode--indent-begin (parent bol)
-  "Return the innermost indenting node at or above PARENT before BOL.
-This is the innermost node matching `M2-ts-mode--indent-begin-regexp'
-that starts on a line before the one containing BOL, or nil."
-  (let ((line-start (save-excursion (goto-char bol) (line-beginning-position))))
-    (treesit-parent-until
-     parent
-     (lambda (node)
-       (and (string-match-p M2-ts-mode--indent-begin-regexp
-                            (treesit-node-type node))
-            (< (treesit-node-start node) line-start)))
-     t)))
+  "Return the start of the innermost indenting construct before BOL.
+This is the innermost node at or above PARENT that matches
+`M2-ts-mode--indent-begin-regexp' or the innermost unclosed bracket,
+whichever is later, among those that start on a line before the one
+containing BOL, or nil if there are none."
+  (let* ((line-start (save-excursion (goto-char bol) (line-beginning-position)))
+         (node (treesit-parent-until
+                parent
+                (lambda (node)
+                  (and (string-match-p M2-ts-mode--indent-begin-regexp
+                                       (treesit-node-type node))
+                       (< (treesit-node-start node) line-start)))
+                t))
+         (bracket (save-excursion (nth 1 (syntax-ppss line-start))))
+         (starts (delq nil (list (and node (treesit-node-start node))
+                                 bracket))))
+    (and starts (apply #'max starts))))
 
 (defun M2-ts-mode--indent-begin-p (_node parent bol)
-  "Return non-nil if an indenting node at or above PARENT precedes BOL."
+  "Return non-nil if an indenting construct precedes BOL.
+See `M2-ts-mode--indent-begin' for PARENT and BOL."
   (M2-ts-mode--indent-begin parent bol))
 
 (defun M2-ts-mode--indent-begin-anchor (_node parent bol)
-  "Return the indentation of the first line of an indenting node.
-The node is the one `M2-ts-mode--indent-begin' finds from PARENT
-and BOL."
+  "Return the indentation of the first line of an indenting construct.
+The construct is the one `M2-ts-mode--indent-begin' finds from
+PARENT and BOL."
   (save-excursion
-    (goto-char (treesit-node-start (M2-ts-mode--indent-begin parent bol)))
+    (goto-char (M2-ts-mode--indent-begin parent bol))
     (back-to-indentation)
     (point)))
 
