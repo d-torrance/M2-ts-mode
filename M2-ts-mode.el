@@ -3,7 +3,7 @@
 ;; Copyright (C) 2026 Doug Torrance
 
 ;; Author: Doug Torrance <dtorrance9@gatech.edu>
-;; Version: 0.1.0
+;; Version: 0.2.0
 ;; Keywords: languages
 ;; URL: https://github.com/d-torrance/M2-ts-mode
 ;; Package-Requires: ((emacs "29.1") (M2 "1.26.11"))

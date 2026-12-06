@@ -4,7 +4,7 @@ VERSION := $(shell sed -n 's/^;; Version: //p' M2-ts-mode.el)
 REQUIRES := $(shell sed -n 's/^;; Package-Requires: //p' M2-ts-mode.el)
 DESCRIPTION := $(shell sed -n '1s/^;;; M2-ts-mode\.el --- \(.*\) -\*- lexical-binding: t -\*-$$/\1/p' M2-ts-mode.el)
 PACKAGE = M2-ts-mode-$(VERSION)
-PACKAGE_FILES = M2-ts-mode.el README.md LICENSE
+PACKAGE_FILES = M2-ts-mode.el README.md NEWS LICENSE
 
 all: dist
 

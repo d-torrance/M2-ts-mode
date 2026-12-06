@@ -1,0 +1,19 @@
+M2-ts-mode NEWS -- history of user-visible changes.  -*- mode: outline -*-
+
+* Changes in M2-ts-mode 0.2.0 (2026-12-06)
+
+** Lines inside unclosed brackets are now indented.
+While typing, lines inside brackets that aren't closed yet, such as
+after "(", RET, "(", RET, are indented instead of staying at column 0.
+
+** New font lock feature 'error'.
+At 'treesit-font-lock-level' 4, code that doesn't parse is highlighted
+with 'font-lock-warning-face'.
+
+** 'M-a' and 'M-e' move by expression in code.
+In Emacs 30 and later, a sentence is a top-level expression or an
+expression ended by a semicolon.
+
+* M2-ts-mode 0.1.0 (2026-12-04)
+
+Initial release.
