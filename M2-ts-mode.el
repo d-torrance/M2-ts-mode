@@ -48,7 +48,7 @@
 
 (add-to-list 'treesit-language-source-alist
              '(macaulay2 "https://github.com/AlexanderGolys/tree-sitter-macaulay2"
-                         "v6.4.0")
+                         "v6.4.1")
              t)
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -399,8 +399,6 @@ For OVERRIDE, START, and END, see `treesit-font-lock-rules'."
 ;; - Core$-qualified names (Core$pi), which Macaulay2 code doesn't use.
 ;; - Raw strings as strings (see above).
 ;; - Every symbol as a variable (see above).
-;; - Subscripts (R_0, x_i) as properties: an index isn't a property.
-;; - Numbers promoted to a ring (2_QQ) as numbers: promotion is an operation.
 ;; - URL strings: goto-address-prog-mode handles those.
 ;; - Package names as modules: Emacs has no module face, and M2-symbols
 ;;   covers the distributed packages.
