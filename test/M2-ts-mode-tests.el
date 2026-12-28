@@ -121,10 +121,6 @@ h := z -> z
 g ZZ := n -> n
 g(ZZ, QQ) := (m, n) -> m
 Matrix Vector := (A, v) -> v
-ZZ + QQ := (m, n) -> m
-- ZZ := n -> n
-ZZ ! := n -> n
-not ZZ := n -> n
 " 3
     ("f" font-lock-function-name-face)
     ("x" font-lock-variable-name-face)
@@ -133,12 +129,33 @@ not ZZ := n -> n
     ("z" font-lock-variable-name-face)
     ("g" font-lock-function-name-face)
     ("g" font-lock-function-name-face 2)
-    ("Matrix" font-lock-type-face)
+    ("Matrix" font-lock-type-face)))
+
+(ert-deftest M2-ts-mode-tests-font-lock-installed-operators ()
+  (M2-ts-mode-tests--should-faces
+      "ZZ + QQ := (m, n) -> m
+- ZZ := n -> n
+ZZ ! := n -> n
+Sequence_* := s -> s
+installAssignmentMethod(symbol _, ZZ, QQ, f)
+" 3
     ("+" nil)
-    ("+" font-lock-function-name-face 2)
-    ("- ZZ" font-lock-function-name-face)
-    ("!" font-lock-function-name-face)
-    ("not" font-lock-keyword-face)))
+    ("- ZZ" nil)
+    ("!" nil)
+    ("_*" nil)
+    ("_," nil))
+  (M2-ts-mode-tests--should-faces
+      "ZZ + QQ := (m, n) -> m
+- ZZ := n -> n
+ZZ ! := n -> n
+Sequence_* := s -> s
+installAssignmentMethod(symbol _, ZZ, QQ, f)
+" 4
+    ("+" font-lock-operator-face)
+    ("- ZZ" font-lock-operator-face)
+    ("!" font-lock-operator-face)
+    ("_*" font-lock-operator-face)
+    ("_," font-lock-operator-face)))
 
 (ert-deftest M2-ts-mode-tests-font-lock-level-3 ()
   (M2-ts-mode-tests--should-faces
@@ -288,7 +305,7 @@ installAssignmentMethod(symbol -, MyType, g)
     ("MyType" font-lock-type-face 7)
     ("MyOther" font-lock-type-face 4)
     ("(" nil)
-    ("_" font-lock-function-name-face)
+    ("_" nil)
     ("MyType" font-lock-type-face 8)
     ("MyOther" font-lock-type-face 5)
     ("f" nil 4)

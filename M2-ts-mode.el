@@ -127,11 +127,10 @@
   "Return non-nil if NODE is the name of a Macaulay2 constant."
   (M2-ts-mode--node-match-p M2-ts-mode--constant-regexp node))
 
-(defun M2-ts-mode--method-sign-p (node)
-  "Return non-nil if NODE, the operator of an installation, is a method sign.
-Adjacency and member access aren't, and \"not\" stays an operator."
-  (not (member (treesit-node-type node)
-               '("SPACE" "." "#" ".?" "#?" "not"))))
+(defun M2-ts-mode--installed-operator-p (node)
+  "Return non-nil if NODE, the operator of an installation, is installed.
+Adjacency and member access install no operator."
+  (not (member (treesit-node-type node) '("SPACE" "." "#" ".?" "#?"))))
 
 ;; Like `M2-mode', we don't highlight raw strings (///...///) as strings,
 ;; since they mostly hold code (TEST) or documentation (doc).  The grammar
@@ -211,23 +210,6 @@ For OVERRIDE, START, and END, see `treesit-font-lock-rules'."
                operator: "SPACE"))
        (:match ,(rx bos (in "a-z") (* nonl) eos)
                @font-lock-function-name-face))
-      ;; ZZ + QQ := ..., - ZZ := ..., and ZZ ! := ...
-      ((binary_installation
-        left: (binary_expression operator: _ @font-lock-function-name-face))
-       (:pred M2-ts-mode--method-sign-p @font-lock-function-name-face))
-      ((prefix_installation
-        left: (prefix_expression operator: _ @font-lock-function-name-face))
-       (:pred M2-ts-mode--method-sign-p @font-lock-function-name-face))
-      (postfix_installation
-       left: (postfix_expression operator: _ @font-lock-function-name-face))
-      ;; installAssignmentMethod(symbol _, Type, ZZ, f)
-      ((binary_expression
-        left_operand: (symbol) @function
-        operator: "SPACE"
-        right: (sequence
-                :anchor (quote_expression (_) @font-lock-function-name-face)
-                :anchor (_) :anchor (_) :anchor (_) :anchor))
-       (:equal "installAssignmentMethod" @function))
       (lambda_expression
        parameters: [(symbol) @font-lock-variable-name-face
                     (_ (symbol) @font-lock-variable-name-face)]))
@@ -271,7 +253,7 @@ For OVERRIDE, START, and END, see `treesit-font-lock-rules'."
                left_operand: (_) @font-lock-type-face
                operator: _ @operator
                right: (_) @font-lock-type-face))
-       (:pred M2-ts-mode--method-sign-p @operator))
+       (:pred M2-ts-mode--installed-operator-p @operator))
       ;; - ZZ := ... and ZZ ! := ...
       (prefix_installation
        left: (prefix_expression operand: (_) @font-lock-type-face))
