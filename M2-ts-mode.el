@@ -394,6 +394,41 @@ For OVERRIDE, START, and END, see `treesit-font-lock-rules'."
 ;;   expressions.
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;; syntax
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;; `M2-mode''s syntax table doesn't know raw strings, so `syntax-ppss'
+;; would see the brackets, quotes, and comment starters in them, which
+;; are common in doc prose.  We mark their delimiters as string fences.
+;; As in Macaulay2, a raw string ends with the first run of an odd
+;; number of slashes, at least three, after the opening ///.  Since
+;; `syntax-propertize' works on whole lines, no run is split.
+
+(defun M2-ts-mode--syntax-propertize-raw-string-end (end)
+  "Mark the end of the raw string at point as a string fence.
+Do nothing if the raw string doesn't end before END."
+  (let (done)
+    (while (and (not done) (re-search-forward "/+" end t))
+      (let ((length (- (match-end 0) (match-beginning 0))))
+        (when (and (>= length 3) (= (% length 2) 1))
+          (put-text-property (1- (match-end 0)) (match-end 0)
+                             'syntax-table (string-to-syntax "|"))
+          (setq done t))))))
+
+(defun M2-ts-mode--syntax-propertize (start end)
+  "Mark the delimiters of the raw strings between START and END.
+Also apply `M2-syntax-propertize-function'."
+  (funcall M2-syntax-propertize-function start end)
+  (goto-char start)
+  (when (eq (nth 3 (syntax-ppss)) t)
+    (M2-ts-mode--syntax-propertize-raw-string-end end))
+  (while (search-forward "///" end t)
+    (unless (nth 8 (save-excursion (syntax-ppss (match-beginning 0))))
+      (put-text-property (match-beginning 0) (1+ (match-beginning 0))
+                         'syntax-table (string-to-syntax "|"))
+      (M2-ts-mode--syntax-propertize-raw-string-end end))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;; indentation
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -415,7 +450,8 @@ For OVERRIDE, START, and END, see `treesit-font-lock-rules'."
 ;; tokens, and either way the bracketed nodes around the line are lost.
 ;; So we also take the innermost unclosed bracket from `syntax-ppss',
 ;; which doesn't depend on the parse.  It doesn't know <| and |>, but
-;; angle bar lists rarely span lines.
+;; angle bar lists rarely span lines.  It knows raw strings, whose
+;; delimiters `M2-ts-mode--syntax-propertize' marks.
 
 (defun M2-ts-mode--indent-begin (parent bol)
   "Return the start of the innermost indenting construct before BOL.
@@ -497,7 +533,9 @@ PARENT and BOL."
 (defun M2-ts-mode--indent-line ()
   "Indent the current line, as `M2-mode' does inside raw strings."
   (if (M2-ts-mode--in-raw-string-p)
-      (M2-electric-tab)
+      ;; `M2-mode' counts the brackets after the opening ///.
+      (let ((parse-sexp-lookup-properties nil))
+        (M2-electric-tab))
     (treesit-indent)))
 
 (defun M2-ts-mode--electric-indent (char)
@@ -506,6 +544,16 @@ PARENT and BOL."
   (and (memq char '(?\) ?\] ?\}))
        (M2-ts-mode--in-raw-string-p)
        'no-indent))
+
+;; Filling leaves raw strings alone too.  Since they're strings to
+;; `syntax-ppss', M-q would otherwise fill them in Emacs 30 and later,
+;; running a whole doc block, which has no blank lines, into one line.
+
+(defun M2-ts-mode--fill-paragraph (&optional _justify)
+  "Don't fill the paragraph at point if it's in a raw string.
+For `fill-paragraph-function'."
+  ;; Raw strings are the only strings delimited by string fences.
+  (eq (nth 3 (syntax-ppss)) t))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;; definitions
@@ -562,6 +610,7 @@ For a method, this is its signature, such as \"f(ZZ, QQ)\"."
                   (keyword string type)
                   (assignment builtin constant escape-sequence number)
                   (bracket delimiter error function operator)))
+    (setq-local syntax-propertize-function #'M2-ts-mode--syntax-propertize)
     (setq-local treesit-simple-indent-rules M2-ts-mode--indent-rules)
     (setq-local electric-indent-chars (append ")]}" electric-indent-chars))
     (setq-local treesit-defun-type-regexp
@@ -582,6 +631,7 @@ For a method, this is its signature, such as \"f(ZZ, QQ)\"."
                   ("Method" ,M2-ts-mode--installation-regexp nil nil)))
     (treesit-major-mode-setup)
     (setq-local indent-line-function #'M2-ts-mode--indent-line)
+    (setq-local fill-paragraph-function #'M2-ts-mode--fill-paragraph)
     (add-hook 'electric-indent-functions #'M2-ts-mode--electric-indent nil t)))
 
 ;;;###autoload
