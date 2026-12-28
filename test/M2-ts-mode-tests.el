@@ -239,6 +239,15 @@ y = {1, 2}; z = 1 + 2
     (";" font-lock-delimiter-face)
     ("+" font-lock-operator-face)))
 
+(ert-deftest M2-ts-mode-tests-font-lock-quoted-symbols ()
+  (M2-ts-mode-tests--should-faces
+      "symbol x; symbol +; symbol ||; symbol _*
+" 4
+    ("x" nil)
+    ("+" font-lock-operator-face)
+    ("||" font-lock-operator-face)
+    ("_*" font-lock-operator-face)))
+
 (ert-deftest M2-ts-mode-tests-font-lock-parse-error ()
   ;; Not `M2-ts-mode-tests--should-faces', which needs a clean parse.
   (unless (treesit-ready-p 'macaulay2 t)
