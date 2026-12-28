@@ -329,7 +329,9 @@ For OVERRIDE, START, and END, see `treesit-font-lock-rules'."
 
     :language 'macaulay2
     :feature 'operator
-    '((_ operator: _ @font-lock-operator-face))
+    '((_ operator: _ @font-lock-operator-face)
+      ;; symbol +.  Quoted words, such as symbol if, are symbols.
+      (quote_expression token: (keyword) @font-lock-operator-face))
 
     :language 'macaulay2
     :feature 'bracket
