@@ -479,6 +479,43 @@ first
 g = 3
 "))
 
+(ert-deftest M2-ts-mode-tests-indent-raw-string-brackets ()
+  ;; Brackets in raw strings aren't unclosed brackets.
+  (M2-ts-mode-tests--should-indent
+   "doc ///
+Headline
+ the case n < 0 (see below
+///
+f = x -> (
+    x + 1
+)
+y = 2
+")
+  ;; Nor do they close brackets.
+  (M2-ts-mode-tests--should-indent
+   "L = {
+    ///(///,
+    1
+}
+y = 2
+")
+  (M2-ts-mode-tests--should-indent-typing
+   "doc ///
+the case n < 0 (see below
+///
+f = x -> (
+    x + 1
+)
+y = 2
+")
+  (M2-ts-mode-tests--should-indent-typing
+   "L = {
+    ///(///,
+    1
+}
+y = 2
+"))
+
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;; definitions
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -585,6 +622,14 @@ ZZ ! := n -> n
     (should (equal (buffer-substring-no-properties (line-beginning-position)
                                                    (line-end-position))
                    "        ")))
+  ;; As in `M2-mode', brackets after the opening /// count.
+  (M2-ts-mode-tests--with-buffer "TEST ///(\nfoo\n///\n" 3
+    (forward-line 1)
+    (let ((this-command 'indent-for-tab-command))
+      (indent-for-tab-command))
+    (should (equal (buffer-substring-no-properties (line-beginning-position)
+                                                   (line-end-position))
+                   "    foo")))
   ;; RET keeps the level.
   (M2-ts-mode-tests--with-buffer "doc ///\n    Key\n///\n" 3
     (forward-line 1)
@@ -608,6 +653,44 @@ ZZ ! := n -> n
     (indent-region (point-min) (point-max))
     (should (equal (buffer-substring-no-properties (point-min) (point-max))
                    "doc ///\n  Key\n      foo\n///\n"))))
+
+(ert-deftest M2-ts-mode-tests-syntax-raw-string ()
+  ;; Raw strings are strings to `syntax-ppss', so the quotes, comment
+  ;; starters, and brackets in them don't count.  An even number of
+  ;; slashes doesn't end one, and /// in a string or comment doesn't
+  ;; start one.
+  (M2-ts-mode-tests--with-buffer "x = ///\"-*(///
+y = (
+    1)
+z = ///a////b///
+s = \"///\" -- ///
+w = (
+    2)
+" 3
+    (search-forward "-*")
+    (should (eq (nth 3 (syntax-ppss)) t))
+    (search-forward "1")
+    (should-not (nth 8 (syntax-ppss)))
+    (should (= (car (syntax-ppss)) 1))
+    (search-forward "b")
+    (should (eq (nth 3 (syntax-ppss)) t))
+    (search-forward "2")
+    (should-not (nth 8 (syntax-ppss)))
+    (should (= (car (syntax-ppss)) 1))))
+
+(ert-deftest M2-ts-mode-tests-fill-raw-string ()
+  ;; Filling leaves raw strings alone, but not "..." strings.
+  (let ((text "doc ///\nKey\n    foo\nDescription\n  Text\n    bar\n///\n"))
+    (M2-ts-mode-tests--with-buffer text 3
+      (search-forward "foo")
+      (fill-paragraph)
+      (should (equal (buffer-substring-no-properties (point-min) (point-max))
+                     text))))
+  (M2-ts-mode-tests--with-buffer "s = \"foo\n    bar\"\n" 3
+    (search-forward "foo")
+    (fill-paragraph)
+    (should (equal (buffer-substring-no-properties (point-min) (point-max))
+                   "s = \"foo bar\"\n"))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;; things
