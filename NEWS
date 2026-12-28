@@ -1,5 +1,27 @@
 M2-ts-mode NEWS -- history of user-visible changes.  -*- mode: outline -*-
 
+* Changes in M2-ts-mode 0.3.0 (2026-12-28)
+
+** Brackets in raw strings no longer affect indentation.
+An unbalanced bracket in a doc or TEST block, such as in "(see below"
+or "[0, 1)", no longer indents the code after it.  Raw strings are now
+strings to the syntax table, so 'show-paren-mode' and sexp motion also
+treat each one as a unit.
+
+** Functions with options are recognized as function definitions.
+Definitions such as "f = {Verbose => false} >> o -> x -> ..." are now
+listed in Imenu, are reached by defun navigation, and have their names
+highlighted with 'font-lock-function-name-face'.
+
+** Quoted and installed operators are highlighted as operators.
+At 'treesit-font-lock-level' 4, the operator in "symbol +" and in
+method installations such as "ZZ + QQ := ..." and "- ZZ := ..." is
+highlighted with 'font-lock-operator-face'.
+
+** The Macaulay2 grammar is updated to v6.4.1.
+'M-x treesit-install-language-grammar' now installs v6.4.1.  Its
+parser is unchanged, so there's no need to reinstall the grammar.
+
 * Changes in M2-ts-mode 0.2.0 (2026-12-06)
 
 ** Lines inside unclosed brackets are now indented.
