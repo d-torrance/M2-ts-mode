@@ -121,6 +121,7 @@ h := z -> z
 g ZZ := n -> n
 g(ZZ, QQ) := (m, n) -> m
 Matrix Vector := (A, v) -> v
+k = {Verbose => false} >> o -> w -> w
 " 3
     ("f" font-lock-function-name-face)
     ("x" font-lock-variable-name-face)
@@ -129,7 +130,9 @@ Matrix Vector := (A, v) -> v
     ("z" font-lock-variable-name-face)
     ("g" font-lock-function-name-face)
     ("g" font-lock-function-name-face 2)
-    ("Matrix" font-lock-type-face)))
+    ("Matrix" font-lock-type-face)
+    ("k" font-lock-function-name-face)
+    ("o" font-lock-variable-name-face)))
 
 (ert-deftest M2-ts-mode-tests-font-lock-installed-operators ()
   (M2-ts-mode-tests--should-faces
@@ -483,6 +486,7 @@ g = 3
 (defconst M2-ts-mode-tests--definitions
   "f = x -> x
 y = 3
+h = {Verbose => false} >> o -> x -> x
 g ZZ := n -> n
 g(ZZ, QQ) := (m, n) -> m
 "
@@ -492,7 +496,7 @@ g(ZZ, QQ) := (m, n) -> m
   (M2-ts-mode-tests--with-buffer M2-ts-mode-tests--definitions 3
     (let ((index (funcall imenu-create-index-function)))
       (should (equal (mapcar #'car (cdr (assoc "Function" index)))
-                     '("f")))
+                     '("f" "h")))
       (should (equal (mapcar #'car (cdr (assoc "Method" index)))
                      '("g ZZ" "g(ZZ, QQ)"))))))
 
@@ -515,6 +519,9 @@ ZZ ! := n -> n
     (beginning-of-defun)
     (should (looking-at-p (regexp-quote "g ZZ")))
     (should (equal (treesit-defun-name (treesit-defun-at-point)) "g ZZ"))
+    (beginning-of-defun)
+    (should (looking-at-p (regexp-quote "h =")))
+    (should (equal (treesit-defun-name (treesit-defun-at-point)) "h"))
     (beginning-of-defun)
     (should (looking-at-p (regexp-quote "f =")))))
 
