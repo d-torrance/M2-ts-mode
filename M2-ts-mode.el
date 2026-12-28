@@ -198,11 +198,14 @@ For OVERRIDE, START, and END, see `treesit-font-lock-rules'."
 
     :language 'macaulay2
     :feature 'definition
-    `(;; f = (x, y) -> ...
+    `(;; f = (x, y) -> ... and f = {Verbose => false} >> o -> x -> ...
       ([(assignment left: (symbol) @font-lock-function-name-face
-                    right: (lambda_expression))
+                    right: [(lambda_expression)
+                            (binary_expression right: (lambda_expression))])
         (local_assignment left: (symbol) @font-lock-function-name-face
-                          right: (lambda_expression))])
+                          right: [(lambda_expression)
+                                  (binary_expression
+                                   right: (lambda_expression))])])
       ;; f ZZ := ... and f(ZZ, QQ) := ..., but not Matrix Vector := ...
       ((binary_installation
         left: (binary_expression
@@ -513,10 +516,14 @@ PARENT and BOL."
 ;; grammar's queries/tags.scm, simplified.
 
 (defun M2-ts-mode--function-definition-p (node)
-  "Return non-nil if NODE assigns a function to a symbol."
+  "Return non-nil if NODE assigns a function to a symbol.
+This includes functions with options, such as
+f = {Verbose => false} >> o -> x -> ..."
   (and (string-match-p M2-ts-mode--assignment-regexp (treesit-node-type node))
-       (equal (treesit-node-type (treesit-node-child-by-field-name node "right"))
-              "lambda_expression")))
+       (let ((right (treesit-node-child-by-field-name node "right")))
+         (when (equal (treesit-node-type right) "binary_expression")
+           (setq right (treesit-node-child-by-field-name right "right")))
+         (equal (treesit-node-type right) "lambda_expression"))))
 
 (defun M2-ts-mode--method-installation-p (node)
   "Return non-nil if NODE is a method installation."
